@@ -1,81 +1,84 @@
 #!/bin/bash
 
-# Bash script para criacao do swap
+# bash script for creating a swap file
 
-# ============ Definição de variáveis =================
+# ============ Variable definitions =================
 
-TAMANHO_SWAP_GB=2 # Criação da variavel cetando o tamanho em swapfull, Define o swap como 2gb
+SWAP_SIZE_GB=2 # defines the swap size as 2 GB
 
-TAMANHO_NECESSARIO_KB=$((TAMANHO_SWAP_GB * 1024 * 1024)) # converte para kilobyte, visto que o df lida melhor com kb
+REQUIRED_SIZE_KB=$((SWAP_SIZE_GB * 1024 * 1024)) # converts the size to KB, since df works better with kilobytes
 
-ESPACO_LIVRE_KB=$(df -k / | awk 'NR==2 {print $4}')
+FREE_SPACE_KB=$(df -k / | awk 'NR==2 {print $4}')
 
-# =====================================================
+# ===================================================
 
 echo -e "\n\n"
 
-echo -e "======== Verificando recursos ==========\n"
+echo -e "======== Checking system resources ==========\n"
 
-free -h 
+free -h
 
-echo -e "\n\n========================================\n\n"
+echo -e "\n\n=============================================\n\n"
 
-# Estrutura de if-else que compara se o espaço livre é maior que o tamanho necessário
-# Se for menor, ele dispara um erro na tela e fecha o programa com exit 1, para impedir que o sistema pare
-if [ "$ESPACO_LIVRE_KB" -lt "$TAMANHO_NECESSARIO_KB" ]; then
+# compares the available disk space with the required swap size.
+# if there is not enough space, an error is displayed and the script exits
+# to prevent the system from running out of disk space.
+if [ "$FREE_SPACE_KB" -lt "$REQUIRED_SIZE_KB" ]; then
 
-    echo -e "ERROR: SEM TAMANHO EM DISCO\n\n"
+    echo -e "ERROR: NOT ENOUGH DISK SPACE\n\n"
 
-    echo "Necessario ${TAMANHO_SWAP_GB}\n\n"
+    echo "Required: ${SWAP_SIZE_GB} GB\n\n"
 
     exit 1
-# Se for maior, ele pergunta ao usuário se deseja cirar o swap
-# Se digitar n ou N ele fecha o programa com exit 1
 
-else  
+# if there is enough space, ask the user whether they want to create the swap file.
+# if the user types 'n' or 'N', the script exits.
+else
 
-    echo -e  "\n Ate agora tudo certo\n"
+    echo -e "\nEverything looks good so far.\n"
 
-    echo -e  "\n Deseja continuar e criar o swap ?\n"    
+    echo -e "\nDo you want to continue and create the swap file?\n"
 
-    read -p " Sim (s) Nao (n) " opcao
+    read -p "Yes (s) No (n): " option
 
-    if [[ "$opcao" = "n" || "$opcao" = "N" ]]; then
+    if [[ "$option" = "n" || "$option" = "N" ]]; then
 
-        echo -e "\n Saindo do programa\n"
+        echo -e "\nExiting the program.\n"
 
         exit 1
 
-    # Se digitar qualquer coisa que não seja 'n' ou 'N' ele executa os comandos do linux usando o Sudo
-    # Os comandos sleep são usados para ter um certo intervalo de tempo entre os comandos
-    else 
-        echo -e "\n[+] Comecando o swap\n"
+    # any answer other than 'n' or 'N' continues the process.
+    # the following commands require sudo privileges.
+    # the sleep commands simply add a short delay between each step.
+    else
+        echo -e "\n[+] Starting swap creation...\n"
         sleep 2
-        
-        echo -e "\n[+] Criando arquivo\n"
-        sudo fallocate -l 2G /swapfile_2g 
-        # fallocat, comando que tem a função de alocar um arquivo vazio de exatamente 2 gb chamado swapfile_2g 
+
+        echo -e "\n[+] Creating swap file...\n"
+        sudo fallocate -l 2G /swapfile_2g
+        # allocates an empty 2 GB file named /swapfile_2g
         sleep 2
-        
-        echo -e "\n[+] Dando permisao pro arquivo\n"
+
+        echo -e "\n[+] Setting file permissions...\n"
         sudo chmod 600 /swapfile_2g
-        # Comando usado para alterar as permissões do arquivo para 600 para que apenas o sistema possa ler e escrever nele
+        # restricts access so only the root user can read and write the file
         sleep 2
-        
-        echo -e "\n[+] Formatando o arquivo como Swap\n"
+
+        echo -e "\n[+] Formatting the file as swap...\n"
         sudo mkswap /swapfile_2g
+        # initializes the file as swap space
         sleep 2
-        
-        echo -e "\n[+] Aplicando o swap no sistema\n"
+
+        echo -e "\n[+] Enabling swap...\n"
         sudo swapon /swapfile_2g
-        # Diz para o S.O usar o arquivo SWAPFILE_2g como memória RAM extra a partir de agora
-        sleep 2    
-        
-        echo -e "\n[+] Mostrando o swap ativo!\n"
+        # instructs the operating system to use the file as swap memory
+        sleep 2
+
+        echo -e "\n[+] Swap is now active!\n"
         echo -e "\n"
         ls -la /swapfile_2g
         echo -e "\n"
-        
+
         exit 0
     fi
 fi
